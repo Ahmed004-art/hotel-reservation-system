@@ -81,10 +81,18 @@ public abstract class BasePage extends JPanel {
                     mf.setBusy(false);
                 }
                 try {
-                    onSuccess.accept(get());
+                    T result = get();
+                    if (frame() instanceof MainFrame mf) {
+                        mf.setOnline(true);
+                    }
+                    onSuccess.accept(result);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException e) {
+                    if (frame() instanceof MainFrame mf && e.getCause() instanceof SQLException sql
+                            && sql.getSQLState() != null && sql.getSQLState().startsWith("08")) {
+                        mf.setOnline(false);
+                    }
                     showError(e.getCause());
                 }
             }

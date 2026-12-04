@@ -53,6 +53,8 @@ public class MainFrame extends JFrame {
     private final StyledLabel subtitleLabel = new StyledLabel("", StyledLabel.Style.MUTED);
     private final JProgressBar busyBar = new JProgressBar();
     private final AnimatedButton themeButton = new AnimatedButton("", AnimatedButton.Variant.GHOST);
+    private final com.hotel.ui.LiveBadge liveBadge = new com.hotel.ui.LiveBadge();
+    private javax.swing.Timer typewriter;
     private BasePage currentPage;
     private int busyCount;
 
@@ -116,6 +118,8 @@ public class MainFrame extends JFrame {
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
+        actions.add(liveBadge);
+        actions.add(javax.swing.Box.createHorizontalStrut(6));
         actions.add(dateChip);
         actions.add(javax.swing.Box.createHorizontalStrut(8));
         actions.add(smaller);
@@ -202,10 +206,32 @@ public class MainFrame extends JFrame {
         currentPage = page;
         sidebar.select(item);
         titleLabel.setText(page.getTitle());
-        subtitleLabel.setText(page.getSubtitle());
+        typeSubtitle(page.getSubtitle());
         pageContainer.showPage(page);
         page.refresh();
         getAccessibleContext().setAccessibleDescription("Current page: " + page.getTitle());
+    }
+
+    /** Typewriter effect: the page subtitle is typed out a few letters at a time. */
+    private void typeSubtitle(String text) {
+        if (typewriter != null) {
+            typewriter.stop();
+        }
+        subtitleLabel.getAccessibleContext().setAccessibleName(text); // screen readers get the full text at once
+        final int[] shown = {0};
+        typewriter = new javax.swing.Timer(16, e -> {
+            shown[0] = Math.min(text.length(), shown[0] + 2);
+            subtitleLabel.setText(text.substring(0, shown[0]) + (shown[0] < text.length() ? "|" : ""));
+            if (shown[0] >= text.length()) {
+                typewriter.stop();
+            }
+        });
+        typewriter.start();
+    }
+
+    /** Updates the pulsing Live badge (called by pages after each database call). */
+    public void setOnline(boolean online) {
+        liveBadge.setOnline(online);
     }
 
     private void refreshCurrent() {

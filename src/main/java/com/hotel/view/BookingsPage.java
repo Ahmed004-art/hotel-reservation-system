@@ -179,6 +179,7 @@ public class BookingsPage extends BasePage {
                     warn("That room is already booked for some of those dates.\nPlease choose other dates or another room.");
                     return;
                 }
+                com.hotel.ui.Confetti.burst(this);
                 javax.swing.JOptionPane.showMessageDialog(frame(), "Booking Successfully Created"
                         + "\nGuest: " + guest.getFullName()
                         + "\nRoom: " + room.getRoomNumber()
@@ -405,6 +406,7 @@ public class BookingsPage extends BasePage {
                             + "  (" + b.getNights() + "n)",
                     String.format("SLE %,.0f", b.getTotal()), b.getStatus()});
         }
+        Tables.revealRows(table);
         countLabel.setText(shownBookings.size() + " of " + allBookings.size() + " bookings");
     }
 

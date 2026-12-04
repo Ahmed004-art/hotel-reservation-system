@@ -48,6 +48,8 @@ public class AnimatedButton extends JButton {
     private float ripple = -1f;
     private Point ripplePoint = new Point();
     private Timer hoverAnim;
+    private Timer spinner;
+    private float spinAngle;
 
     public AnimatedButton(String text, Variant variant) {
         this(text, null, variant);
@@ -97,6 +99,21 @@ public class AnimatedButton extends JButton {
                 });
             }
         });
+    }
+
+    /** Shows a spinning loading circle in place of the icon (e.g. while signing in). */
+    public void setLoading(boolean loading) {
+        if (loading && spinner == null) {
+            spinner = new Timer(15, e -> {
+                spinAngle = (spinAngle + 9) % 360;
+                repaint();
+            });
+            spinner.start();
+        } else if (!loading && spinner != null) {
+            spinner.stop();
+            spinner = null;
+            repaint();
+        }
     }
 
     public void setVariant(Variant variant) {
@@ -196,10 +213,17 @@ public class AnimatedButton extends JButton {
         String text = getText() == null ? "" : getText();
         Icon icon = getIcon();
         int textW = fm.stringWidth(text);
-        int iconW = icon == null ? 0 : icon.getIconWidth();
-        int gap = icon != null && !text.isEmpty() ? getIconTextGap() : 0;
+        int iconW = spinner != null ? 16 : icon == null ? 0 : icon.getIconWidth();
+        int gap = iconW > 0 && !text.isEmpty() ? getIconTextGap() : 0;
         int x = (w - (iconW + gap + textW)) / 2;
-        if (icon != null) {
+        if (spinner != null) { // loading: spinning arc instead of the icon
+            Graphics2D sg = (Graphics2D) g2.create();
+            sg.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            sg.setColor(ghost ? Palette.PRIMARY : Color.WHITE);
+            sg.drawArc(x + 1, (h - 14) / 2, 14, 14, Math.round(-spinAngle), 270);
+            sg.dispose();
+            x += iconW + gap;
+        } else if (icon != null) {
             icon.paintIcon(this, g2, x, (h - icon.getIconHeight()) / 2);
             x += iconW + gap;
         }

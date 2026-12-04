@@ -30,6 +30,7 @@ public class RoomTile extends RoundedPanel {
     private final Room room;
     private boolean hovered;
     private boolean selected;
+    private float appear = 1f;
 
     public RoomTile(Room room, Consumer<Room> onClick) {
         super(new BorderLayout(0, 10));
@@ -86,6 +87,33 @@ public class RoomTile extends RoundedPanel {
                 onClick.accept(room);
             }
         });
+    }
+
+    /** Pop-in animation: fades in, rises and grows slightly, after {@code delayMs}. */
+    public void playAppear(int delayMs) {
+        appear = 0f;
+        javax.swing.Timer wait = new javax.swing.Timer(delayMs, e -> com.hotel.ui.Animator.animate(420, p -> {
+            appear = p;
+            repaint();
+        }));
+        wait.setRepeats(false);
+        wait.start();
+    }
+
+    @Override
+    public void paint(java.awt.Graphics g) {
+        if (appear >= 1f) {
+            super.paint(g);
+            return;
+        }
+        java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+        g2.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.max(0f, appear)));
+        double scale = 0.88 + 0.12 * appear;
+        g2.translate(getWidth() / 2.0, getHeight() / 2.0 + (1 - appear) * 24);
+        g2.scale(scale, scale);
+        g2.translate(-getWidth() / 2.0, -getHeight() / 2.0);
+        super.paint(g2);
+        g2.dispose();
     }
 
     public Room getRoom() {

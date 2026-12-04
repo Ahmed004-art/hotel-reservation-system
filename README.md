@@ -18,8 +18,30 @@ It was built for **PROG209 Event Driven Programming** at Limkokwing University o
 | **Rooms** | Add, edit and delete rooms. Browse them as **animated cards** or as a **table**, and filter by status or search text. Choosing a room type suggests a price. |
 | **Guests** | Register guests in a form laid out like the lecture examples (name, phone, email, ID, **gender radio buttons**, nationality). Fields are checked **as you type**, and double-clicking a guest opens their profile. |
 | **Bookings** | Book available rooms with an optional **breakfast extra**. The total updates as you change the dates and extras. Double bookings are blocked. You can **check in, check out, cancel, delete** and **print receipts**, and filter by status. |
-| **Modern UI** | FlatLaf look and feel with the Inter font, a sliding sidebar highlight, fade-and-slide page transitions, ripple buttons, hover-lift cards, toast notifications and a loading bar. |
+| **Modern UI** | FlatLaf look and feel with the Inter font, plus the animations listed in the next section. |
 | **Accessibility** | Screen-reader names and descriptions, **keyboard shortcuts**, **dark mode** with an animated switch, and an **adjustable text size**. |
+
+## Animations
+All animations run on `javax.swing.Timer` (through the `Animator` engine), so every frame is drawn safely on the Event Dispatch Thread.
+
+| Animation | Where |
+|---|---|
+| **Animated splash screen**: the logo bounces in with a spinning gradient ring, the title types itself out, and a progress bar with a moving shine fills while the app **really connects to Supabase** | App start |
+| **Confetti cannons**: a burst of confetti with physics (gravity, drag, spin, flutter) | Booking created, guest registered, room added |
+| **Spinner inside the button** while checking the password, plus a **shake** on a wrong password | Login |
+| **Floating glowing shapes** behind the brand text, and a fade-and-slide intro | Login |
+| **Fade-and-slide page transitions**, and a **sidebar highlight** that slides between items | Navigation |
+| **Typewriter subtitle** on every page change | Header |
+| **Pulsing "Live · Supabase" badge** (radar ping); it turns red when offline | Header |
+| **Count-up numbers**, an **occupancy ring** that sweeps round, and **bars** that grow one after another | Dashboard |
+| **Room cards pop in** one after another (fade + rise + scale), and **lift** on hover | Rooms |
+| **Table rows cascade in** behind a glowing sweep line | All tables |
+| **Ripple** on click and **colour fade** on hover | Every button |
+| **Live total** that counts to its new value | Bookings form |
+| **Toast notifications** that slide in and fade out | Everywhere |
+| **Animated light/dark cross-fade**, and smooth text resizing | Ctrl+D, Ctrl+= / Ctrl+- |
+
+![Splash screen](docs/screenshots/00-splash.png)
 
 ## Screenshots
 | | |

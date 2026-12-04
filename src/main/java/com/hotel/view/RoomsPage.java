@@ -148,6 +148,7 @@ public class RoomsPage extends BasePage {
                 return;
             }
             runAsync(() -> roomDAO.insert(room), id -> {
+                com.hotel.ui.Confetti.burst(this);
                 JOptionPane.showMessageDialog(frame(), "Room Successfully Added"
                         + "\nRoom Number: " + room.getRoomNumber()
                         + "\nType: " + room.getRoomType()
@@ -326,9 +327,11 @@ public class RoomsPage extends BasePage {
             RoomTile tile = new RoomTile(r, this::fillForm);
             tile.setPreferredSize(new Dimension(150, 168)); // small width: GridLayout stretches tiles to fit
             tile.setSelected(selectedRoom != null && selectedRoom.getId() == r.getId());
+            tile.playAppear(tiles.size() * 55); // cards pop in one after another
             tiles.add(tile);
             tileGrid.add(tile);
         }
+        Tables.revealRows(table);
         tileGrid.revalidate();
         tileGrid.repaint();
         countLabel.setText(shownRooms.size() + " of " + allRooms.size() + " rooms");

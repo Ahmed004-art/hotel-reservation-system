@@ -1,6 +1,7 @@
 package com.hotel;
 
 import com.hotel.ui.LogoMark;
+import com.hotel.ui.SplashScreen;
 import com.hotel.ui.Theme;
 import com.hotel.view.BrandPanel;
 import com.hotel.view.LoginForm;
@@ -21,7 +22,7 @@ public final class Main {
         // All Swing work runs on the Event Dispatch Thread
         SwingUtilities.invokeLater(() -> {
             Theme.setup();   // modern FlatLaf look and feel
-            showLogin();
+            new SplashScreen().play(Main::showLogin); // animated splash, connects to the database, then login
         });
     }
 

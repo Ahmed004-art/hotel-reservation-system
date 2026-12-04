@@ -102,6 +102,7 @@ public class LoginForm extends JPanel {
                 return;
             }
             submit.setEnabled(false);
+            submit.setLoading(true); // spinner inside the button
             submit.setText("Signing in...");
             message.setText(" ");
 
@@ -119,6 +120,7 @@ public class LoginForm extends JPanel {
                 @Override
                 protected void done() {
                     submit.setEnabled(true);
+                    submit.setLoading(false);
                     submit.setText("Sign in");
                     try {
                         Staff staff = get();

@@ -140,6 +140,7 @@ public class GuestsPage extends BasePage {
                 return;
             }
             runAsync(() -> guestDAO.insert(guest), id -> {
+                com.hotel.ui.Confetti.burst(this);
                 JOptionPane.showMessageDialog(frame(), "Successfully Registered"
                         + "\nFull Name: " + guest.getFullName()
                         + "\nPhone: " + guest.getPhone()
@@ -281,6 +282,7 @@ public class GuestsPage extends BasePage {
             for (Guest g : list) {
                 model.addRow(new Object[]{g.getFullName(), g.getGender(), g.getPhone(), g.getNationality()});
             }
+            Tables.revealRows(table);
             countLabel.setText(list.size() + (list.size() == 1 ? " guest" : " guests")
                     + (keyword.isEmpty() ? "" : " matching \"" + keyword + "\""));
         });
