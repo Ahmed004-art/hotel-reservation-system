@@ -1,125 +1,141 @@
-# Hotel Reservation System (Java Swing + Supabase)
+# Serene Stay: Hotel Reservation System
 
-An event-driven desktop application for managing hotel **rooms**, **guests** and **bookings**
-(check-in, check-out, cancellations and receipts). Built for **PROG209 Event Driven Programming**,
-Limkokwing University of Creative Technology, Sierra Leone.
+A modern, event-driven **Java Swing** desktop application for managing a hotel's **rooms**, **guests** and **bookings**, with all data stored in a **Supabase** (PostgreSQL) cloud database.
 
-![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+It was built for **PROG209 Event Driven Programming** at Limkokwing University of Creative Technology, Sierra Leone. The project brief is *Interactive Event-Driven Systems with Java Swing*, and the chosen domain is the **Hotel Reservation System**.
+
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg) ![Java 17](https://img.shields.io/badge/Java-17-orange.svg) ![Swing](https://img.shields.io/badge/GUI-Swing%20%2B%20FlatLaf-blue.svg) ![Supabase](https://img.shields.io/badge/Database-Supabase-3ECF8E.svg)
+
+![Dashboard](docs/screenshots/02-dashboard.png)
 
 ---
 
 ## Features
-- Staff login with hashed passwords (SHA-256) and a 3-attempt limit
-- **Dashboard**: live totals for rooms, availability, guests, active bookings and revenue
-- **Rooms**: add, edit, delete and search rooms, with status, type, price and amenities
-- **Guests**: register guests, with live input validation (phone, email, ID)
-- **Bookings**: book available rooms, detect date clashes, calculate totals automatically, check in, check out, cancel and print a receipt
-- Instant search on every screen
-- Accessibility: screen-reader names and descriptions, keyboard shortcuts, high-contrast mode, adjustable text size
-- Translatable interface (English and French included)
-
-## Tech stack
-| Layer | Technology |
+| Area | What it does |
 |---|---|
-| GUI | Java Swing (JDK 17+) |
-| Database | Supabase (hosted PostgreSQL) via JDBC (`org.postgresql` driver) |
-| Build | Maven |
+| **Login** | Staff sign-in against hashed passwords (SHA-256), with a "show password" option. A wrong password shakes the form, and the app closes after 3 failed attempts. |
+| **Dashboard** | Four statistic cards whose numbers count up when the page loads, an animated room-occupancy ring, a revenue-by-room-type bar chart, and a list of recent bookings. |
+| **Rooms** | Add, edit and delete rooms. Browse them as **animated cards** or as a **table**, and filter by status or search text. Choosing a room type suggests a price. |
+| **Guests** | Register guests in a form laid out like the lecture examples (name, phone, email, ID, **gender radio buttons**, nationality). Fields are checked **as you type**, and double-clicking a guest opens their profile. |
+| **Bookings** | Book available rooms with an optional **breakfast extra**. The total updates as you change the dates and extras. Double bookings are blocked. You can **check in, check out, cancel, delete** and **print receipts**, and filter by status. |
+| **Modern UI** | FlatLaf look and feel with the Inter font, a sliding sidebar highlight, fade-and-slide page transitions, ripple buttons, hover-lift cards, toast notifications and a loading bar. |
+| **Accessibility** | Screen-reader names and descriptions, **keyboard shortcuts**, **dark mode** with an animated switch, and an **adjustable text size**. |
+
+## Screenshots
+| | |
+|---|---|
+| ![Login](docs/screenshots/01-login.png) **Login** | ![Rooms](docs/screenshots/03-rooms-grid.png) **Rooms: card view** |
+| ![Room edit](docs/screenshots/04-rooms-edit.png) **Editing a room** | ![Rooms table](docs/screenshots/05-rooms-table.png) **Rooms: table view** |
+| ![Validation](docs/screenshots/06-guests-validation.png) **Live validation** | ![Guests](docs/screenshots/07-guests-edit.png) **Guests** |
+| ![Bookings](docs/screenshots/08-bookings.png) **Bookings + toast** | ![Receipt](docs/screenshots/09-receipt.png) **Printable receipt** |
+| ![Dark dashboard](docs/screenshots/10-dashboard-dark.png) **Dark mode** | ![Dark bookings](docs/screenshots/11-bookings-dark.png) **Dark mode: bookings** |
+
+---
 
 ## Setup
 
-### 1. Install the requirements
-- **JDK 17 or newer**: https://adoptium.net
-- **A free Supabase account**: https://supabase.com. Create a **New project** and write down the **database password** you choose. You'll need it in step 3.
-- An internet connection while the app is running, because the database is hosted in the cloud.
-- **Maven**, or an IDE with Maven built in (IntelliJ IDEA, NetBeans, Eclipse, or VS Code with the Java Extension Pack).
+### 1. Requirements
+- **JDK 17 or newer.** IntelliJ can download one for you: go to *File → Project Structure → SDK → Add SDK → Download JDK*.
+- **IntelliJ IDEA** (the free Community edition is fine). Maven is built in.
+- A free **Supabase** account (https://supabase.com) and an internet connection.
 
-### 2. Create the database
-In your Supabase project, open the **SQL Editor** and click **New query**. Paste in the contents of `sql/schema.sql` and click **Run**.
-This creates the tables, turns on Row Level Security and adds some sample data.
-Re-running the script resets all data.
+### 2. Create the database in Supabase
+1. Create a **New project** and save the **database password**.
+2. Open **SQL Editor**, click **New query**, paste in all of [`sql/schema.sql`](sql/schema.sql), and click **Run**. This creates the 4 tables, turns on Row Level Security and loads sample data. Running it again resets all data.
 
-### 3. Configure the connection
-1. In Supabase, click **Connect** at the top of the project page and choose **Session pooler**. This works on every network; the "Direct connection" option needs IPv6.
-2. Copy `db.properties.example` to `db.properties` in the project folder and fill in the host, user and password:
+### 3. Connect the app
+1. In Supabase, click **Connect** at the top of the page and choose **Session pooler**. (The "Direct connection" option needs IPv6, which most home networks don't have.)
+2. Copy `db.properties.example` to **`db.properties`** in the project folder and fill it in:
+```properties
+db.url=jdbc:postgresql://aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require
+db.user=postgres.YOUR_PROJECT_REF
+db.password=YOUR_DATABASE_PASSWORD
 ```
-db.url=jdbc:postgresql://aws-0-eu-west-2.pooler.supabase.com:5432/postgres?sslmode=require
-db.user=postgres.abcdefghijklmnop
-db.password=YourDatabasePassword
-```
-`db.properties` is listed in `.gitignore`, so your password is never uploaded to GitHub.
+> ⚠️ The user name **must** start with `postgres.` followed by your project reference, for example `postgres.abcdefghijklmnop`. If you use only the project reference, the login fails.
+> `db.properties` is listed in `.gitignore`, so your password is never uploaded to GitHub.
 
-### 4. Run the app
-**From an IDE:** open the project folder as a Maven project and run `com.hotel.Main`.
-
-**From the command line:**
+### 4. Run
+- **IntelliJ:** open the folder (*File → Open*), wait for Maven to finish loading, then run `src/main/java/com/hotel/Main.java` with the green ▶.
+- **Command line:**
 ```bash
 mvn clean package
 java -jar target/hotel-reservation-system-1.0.0-jar-with-dependencies.jar
 ```
+Log in with **admin / admin123** (Manager) or **reception / desk123** (Receptionist).
 
-### 5. Log in
-| Username | Password | Role |
-|---|---|---|
-| admin | admin123 | Manager |
-| reception | desk123 | Receptionist |
+### Troubleshooting
+| Problem | Fix |
+|---|---|
+| "Cannot connect to the database" | Check `db.properties`: the URL must start with `jdbc:postgresql://`, and the user must start with `postgres.`. Also check your internet connection. |
+| "password authentication failed" | Reset the password in Supabase (*Project Settings → Database*) and update `db.properties`. |
+| "Connection timed out" | Use the **Session pooler** host, not the direct connection. |
+| Worked before but now fails | Free Supabase projects pause after a week with no activity. Open the dashboard and click **Restore**. |
+| Red errors in IntelliJ | Right-click `pom.xml` and choose *Maven → Reload project*. Check that the SDK is set to 17 or newer. |
+
+---
 
 ## Usage
-1. **Rooms tab**: fill in the form and press **Add**. Click a row to edit it, then press **Update** or **Delete**.
-2. **Guests tab**: register a guest. Invalid fields get a red border as you type.
-3. **Bookings tab**: choose a guest and an available room, then pick the dates. The total is calculated automatically. Press **Add**.
-   Select a booking to **Check in**, **Check out**, **Cancel booking** or print a **Receipt**.
-4. Type in the **Search** box on any tab to filter records instantly. Double-click a row to see its details.
+- **Rooms:** fill in the form and click **Add room**. Click a card or a table row to edit it, then click **Update** or **Delete**. The grid and list buttons switch between views.
+- **Guests:** fill in the form and click **Register**. A field turns red while its value is invalid. Double-click a row to see the guest's profile.
+- **Bookings:** choose a guest, a room and the dates. The total updates as you go. Click **Book room**. Select a booking to **Check in**, **Check out**, **Cancel** it or print a **Receipt** (you can also double-click the row). The chips above the table filter by status.
 
 ### Keyboard shortcuts
 | Keys | Action |
 |---|---|
-| Alt+1 … Alt+4 | Switch tabs |
-| F5 | Refresh the current tab |
-| Ctrl+H | Turn high-contrast mode on or off |
-| Ctrl+= / Ctrl+- / Ctrl+0 | Make text larger / smaller / reset it |
-| Alt+A / U / D / L | Add / Update / Delete / Clear |
-| Alt+S | Go to the search box |
-| F1 | Show the shortcut list |
+| Ctrl+1 … Ctrl+4 | Dashboard / Rooms / Guests / Bookings |
+| F5 | Refresh the current page |
+| Ctrl+D | Switch between dark and light mode |
+| Ctrl+= / Ctrl+- | Make text larger / smaller |
+| Alt + underlined letter | Jump to a form field (for example Alt+F for Full Name) |
+| Enter | Sign in (on the login screen) |
 | Ctrl+Q | Exit |
+
+---
 
 ## Project structure
 ```
 src/main/java/com/hotel/
-├── Main.java                 Entry point (starts on the Event Dispatch Thread)
-├── db/DBConnection.java      JDBC connection factory
-├── model/                    Person (abstract) → Guest, Staff; Room; Booking; Identifiable
-├── dao/                      GenericDAO<T> → AbstractDAO<T> → RoomDAO, GuestDAO, BookingDAO, StaffDAO
-├── view/                     MainFrame, LoginDialog, DashboardPanel,
-│   │                         BasePanel<T> (abstract) → RoomPanel, GuestPanel, BookingPanel
-│   └── components/           StyledButton, ValidatedTextField, StatCard (custom Swing components)
-└── util/                     Theme, A11y, Messages (i18n), Security
-src/main/resources/           messages*.properties (translations)
-sql/schema.sql                Database schema and sample data
+├── Main.java               Entry point - builds the login window (lecture style)
+├── db/DBConnection.java    Shared JDBC connection with automatic reconnect
+├── model/                  Person (abstract) → Guest, Staff · Room · Booking · Identifiable
+├── dao/                    GenericDAO<T> → AbstractDAO<T> → RoomDAO, GuestDAO, BookingDAO, StaffDAO
+│                           DashboardDAO (statistics)
+├── view/                   Screens: MainFrame, BasePage (abstract) → DashboardPage, RoomsPage,
+│                           GuestsPage, BookingsPage · LoginForm, BrandPanel, RoomTile, ReceiptDialog
+├── ui/                     Reusable custom components: AnimatedButton, RoundedPanel, StatCard,
+│                           Sidebar, SidebarItem, PageContainer, Toast, DonutChart, BarChart,
+│                           StatusPill, Avatar, ValidatedTextField, StyledLabel, Animator, Theme...
+└── util/                   A11y (accessibility helpers), Security (password hashing)
+src/main/resources/icons/   SVG icons      src/main/resources/themes/   light / dark colour themes
+sql/schema.sql              Database schema + sample data
+docs/                       Report and screenshots
 ```
 
 ## How the brief's requirements are met
 | Requirement | Where |
 |---|---|
-| **Swing components (6+)** | JButton, JTextField, JPasswordField, JComboBox, JCheckBox, JRadioButton, JList, JTable, JSpinner, JTabbedPane, JMenuBar, JCheckBoxMenuItem, JTextArea, JOptionPane |
-| **Event listeners** | ActionListener (buttons, menus), MouseListener (double-click a row, button hover), KeyListener (live search), ItemListener (room type → suggested price, show password, high contrast), ListSelectionListener (table and room list), ChangeListener (date spinners, tab switch), DocumentListener (live validation), WindowListener (confirm on exit) |
-| **Layout managers** | BorderLayout (frame and panels), GridBagLayout (forms and login), GridLayout (dashboard tiles and action buttons), FlowLayout (search bar, radio groups) |
-| **Inheritance** | `Person` → `Guest`, `Staff`; `BasePanel<T>` → `RoomPanel`, `GuestPanel`, `BookingPanel`; `AbstractDAO<T>` → 4 DAOs; `JButton` → `StyledButton`; `JTextField` → `ValidatedTextField`; `JPanel` → `StatCard` |
-| **Polymorphism** | Overridden `getRole()`/`getDisplayName()`, `paintComponent()`, `refresh()` (called through the `Refreshable` interface), `showDetails()` (receipt and guest profile), `readForm()`/`fillForm()` |
-| **Accessibility** | `AccessibleContext` names and descriptions on every field, `setLabelFor`, mnemonics, accelerators, a focus ring, high contrast, text scaling |
-| **Data persistence** | Supabase (PostgreSQL) through JDBC and `PreparedStatement`: full create, read, update and delete, plus case-insensitive search |
-| **DPG alignment** | MIT license, open standards, accessibility, translatable text, modular layers, no vendor lock-in |
+| **Java Swing framework** | The whole interface is Swing, styled with the open-source FlatLaf look and feel. |
+| **Event handling (multiple listeners)** | **ActionListener** (every button and combo box) · **MouseListener** (hover animations, clicking room cards, double-clicking rows) · **KeyListener** (live search) · **ItemListener** (room type → price, show password, breakfast) · **ChangeListener** (date spinners → total) · **ListSelectionListener** (table rows → form) · **DocumentListener** (validation while typing) · **WindowListener** (confirm on exit) |
+| **6+ Swing components** | JButton, JTextField, JPasswordField, JComboBox, JCheckBox, JRadioButton + ButtonGroup, JToggleButton, JList, JTable, JSpinner, JProgressBar, JScrollPane, JSeparator, JDialog, JOptionPane, JFrame |
+| **2+ layout managers** | **BorderLayout** (window, pages, cards) · **GridLayout** (every form, `new GridLayout(6, 2, 8, 8)`, stat cards, button grids) · **FlowLayout** (radio groups, toolbars) · **GridBagLayout** (centring the login form) · **CardLayout** (switching between room grid and table) · **BoxLayout** (sidebar menu) |
+| **Inheritance** | `Person` → `Guest`, `Staff` · `BasePage` → 4 pages · `AbstractDAO` → 4 DAOs · `JButton` → `AnimatedButton`, `SidebarItem` · `JPanel` → `RoundedPanel` → `StatCard`, `RoomTile` · `JTextField` → `ValidatedTextField` · `JLabel` → `StyledLabel` · `JComponent` → `AccessibleComponent` → charts, badges and toasts |
+| **Polymorphism (overridden methods)** | `getRole()` and `getDisplayName()` called through `Person` · `MainFrame` drives every page through `BasePage[]` (`getTitle()`, `getIconName()`, `refresh()`) · `paintComponent()` overridden in every custom component · `getCardColor()` and `paintDecoration()` overridden in `StatCard` and `RoomTile` · `map()` in each DAO · `accessibleRole()` |
+| **Accessibility** | `javax.accessibility`: every field has an `AccessibleContext` name and description · labels linked with `setLabelFor` and mnemonics · custom components get a proper `AccessibleRole` · full keyboard control and visible focus rings · dark mode and text sizes from 11 to 20 pt · errors shown with text and an outline, not colour alone |
+| **Data persistence** | **Supabase (PostgreSQL)** through JDBC and `PreparedStatement`: full create, read, update and delete, search, statistics, plus foreign-key and uniqueness constraints. Database work runs on `SwingWorker` threads so the UI never freezes. |
+| **DPG alignment** | MIT license · open standards (SQL, JDBC, SVG) · accessibility and inclusivity · privacy (hashed passwords, Row Level Security, no secrets in Git) · modular, scalable design |
+| **Open-source license** | [MIT](LICENSE) |
+| **Collaborative development** | GitHub issues, a branch per feature and pull requests (see *Contributing*) |
 
 ## Digital Public Good (DPG) alignment
-- **Open source:** released under the MIT License.
-- **Open data and standards:** a plain SQL schema, with no proprietary formats.
-- **Inclusive:** screen-reader support, keyboard-only operation, high-contrast mode and larger text. All interface text sits in resource bundles so it can be translated (for example into Krio). Nationality can be typed freely.
-- **Privacy and security:** passwords are hashed, and every query is parameterised to prevent SQL injection.
-- **Scalable:** a layered design (model, DAO, view). To add a new module, write one model, one DAO extending `AbstractDAO`, and one panel extending `BasePanel`.
+- **Openness:** released under the MIT License, built on open standards (SQL, JDBC, SVG) and open-source libraries (FlatLaf, the PostgreSQL JDBC driver).
+- **Inclusivity:** works with screen readers, can be used with the keyboard alone, has dark mode and adjustable text size. Nationality can be typed freely, and prices are shown in Leones (SLE).
+- **Privacy and security:** passwords are hashed, every query is parameterised (protecting against SQL injection), Row Level Security blocks Supabase's public API from reading the tables, and credentials stay in a git-ignored file.
+- **Scalability:** a layered design (model → DAO → view). A new module only needs a model, a DAO that extends `AbstractDAO`, and a page that extends `BasePage`.
 
 ## Contributing
-1. Fork the repo and create a branch: `git checkout -b feature/your-feature`
-2. Commit your changes: `git commit -m "Add your feature"`
-3. Push the branch and open a pull request that links the related issue.
+1. Create an **issue** that describes the feature or bug.
+2. Create a branch: `git checkout -b feature/short-name`
+3. Commit with clear messages, then push the branch and open a **pull request** that links the issue.
 
 ## License
-[MIT](LICENSE)
+[MIT](LICENSE) © 2026 Serene Stay contributors

@@ -1,7 +1,8 @@
-# Copy this file to db.properties (in the folder you run the app from) and fill in your Supabase details.
+# Copy this file to db.properties (in the project folder) and fill in your Supabase details.
 # Find them in Supabase: click "Connect" (top of the project page) > "Session pooler".
-#   Host looks like:  aws-0-eu-west-2.pooler.supabase.com
-#   User looks like:  postgres.abcdefghijklmnop
-db.url=jdbc:postgresql://aws-0-YOUR-REGION.pooler.supabase.com:5432/postgres?sslmode=require
+#
+# IMPORTANT: db.user must be "postgres." + your project reference, e.g. postgres.abcdefghijklmnop
+#            (just the project reference on its own will NOT work).
+db.url=jdbc:postgresql://aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require
 db.user=postgres.YOUR_PROJECT_REF
 db.password=YOUR_DATABASE_PASSWORD

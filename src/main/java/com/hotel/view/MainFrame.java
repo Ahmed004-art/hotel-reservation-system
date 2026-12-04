@@ -1,198 +1,285 @@
 package com.hotel.view;
 
+import com.hotel.Main;
 import com.hotel.model.Staff;
-import com.hotel.util.Messages;
-import com.hotel.util.Theme;
+import com.hotel.ui.AnimatedButton;
+import com.hotel.ui.Avatar;
+import com.hotel.ui.Icons;
+import com.hotel.ui.LogoMark;
+import com.hotel.ui.PageContainer;
+import com.hotel.ui.Palette;
+import com.hotel.ui.Sidebar;
+import com.hotel.ui.SidebarItem;
+import com.hotel.ui.StyledLabel;
+import com.hotel.ui.Theme;
+import com.hotel.ui.Toast;
 
-import javax.swing.BorderFactory;
-import javax.swing.JCheckBoxMenuItem;
+import javax.swing.AbstractAction;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JMenu;
-import javax.swing.JMenuBar;
-import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
+import javax.swing.JProgressBar;
 import javax.swing.KeyStroke;
+import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.event.ActionListener;
+import java.awt.FlowLayout;
+import java.awt.Graphics;
+import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 /**
- * Main application window.
- * Layout: BorderLayout (header north, tabs center, status bar south).
- * Events: WindowListener (confirm on close), ChangeListener (tab switch),
- *         ActionListener (menu items with keyboard accelerators).
+ * The main application window.
+ *
+ * Layout: BorderLayout - Sidebar on the WEST, header + animated PageContainer in the CENTER.
+ * Every screen is a BasePage. The pages are stored in a BasePage[] array and MainFrame only
+ * ever calls BasePage methods (getTitle, getIconName, refresh...) - POLYMORPHISM.
  */
 public class MainFrame extends JFrame {
 
-    private final JTabbedPane tabs = new JTabbedPane();
-    private final JLabel statusLabel = new JLabel(Messages.get("status.ready"));
+    private final BasePage[] pages;
+    private final SidebarItem[] items;
+    private final Sidebar sidebar = new Sidebar("Serene Stay", "Hotel Reservation System");
+    private final PageContainer pageContainer = new PageContainer();
+    private final StyledLabel titleLabel = new StyledLabel("", StyledLabel.Style.TITLE);
+    private final StyledLabel subtitleLabel = new StyledLabel("", StyledLabel.Style.MUTED);
+    private final JProgressBar busyBar = new JProgressBar();
+    private final AnimatedButton themeButton = new AnimatedButton("", AnimatedButton.Variant.GHOST);
+    private BasePage currentPage;
+    private int busyCount;
 
     public MainFrame(Staff user) {
-        super(Messages.get("app.title") + " - " + user.getDisplayName());
+        super("Serene Stay - Hotel Reservation System");
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        setSize(1440, 880);
+        setMinimumSize(new Dimension(1200, 760));
+        setLocationRelativeTo(null);
+        setIconImages(LogoMark.windowIcons());
+
+        // WindowListener: ask before closing
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                confirmExit();
+                if (JOptionPane.showConfirmDialog(MainFrame.this, "Are you sure you want to exit?", "Exit",
+                        JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                    System.exit(0);
+                }
             }
         });
 
-        setLayout(new BorderLayout());
-        add(buildHeader(user), BorderLayout.NORTH);
-
-        addTab(Messages.get("tab.dashboard"), new DashboardPanel(), KeyEvent.VK_1, "Summary of rooms, guests and revenue");
-        addTab(Messages.get("tab.rooms"), new RoomPanel(), KeyEvent.VK_2, "Add, edit and remove rooms");
-        addTab(Messages.get("tab.guests"), new GuestPanel(), KeyEvent.VK_3, "Register and manage guests");
-        addTab(Messages.get("tab.bookings"), new BookingPanel(), KeyEvent.VK_4, "Reservations, check-in and check-out");
-        // Polymorphism: we don't care which panel it is, we just call refresh()
-        tabs.addChangeListener(e -> refreshCurrent());
-        add(tabs, BorderLayout.CENTER);
-
-        JPanel statusBar = new JPanel(new BorderLayout());
-        statusBar.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
-        statusLabel.getAccessibleContext().setAccessibleName("Status message");
-        statusBar.add(statusLabel, BorderLayout.WEST);
-        statusBar.add(new JLabel("Alt+1..4 switch tabs  |  F5 refresh  |  Ctrl+H high contrast"), BorderLayout.EAST);
-        add(statusBar, BorderLayout.SOUTH);
-
-        setJMenuBar(buildMenuBar());
-        setSize(1200, 720);
-        setMinimumSize(new Dimension(950, 600));
-        setLocationRelativeTo(null);
-        refreshCurrent();
-    }
-
-    private JPanel buildHeader(Staff user) {
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(new Color(13, 71, 161));
-        header.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
-        JLabel title = new JLabel(Messages.get("app.title"));
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
-        title.setForeground(Color.WHITE);
-        JLabel who = new JLabel("Logged in: " + user.getFullName() + " (" + user.getRole() + ")");
-        who.setForeground(Color.WHITE);
-        header.add(title, BorderLayout.WEST);
-        header.add(who, BorderLayout.EAST);
-        return header;
-    }
-
-    private void addTab(String title, Component panel, int mnemonic, String tip) {
-        tabs.addTab(title, null, panel, tip);
-        int index = tabs.getTabCount() - 1;
-        tabs.setMnemonicAt(index, mnemonic);
-    }
-
-    private JMenuBar buildMenuBar() {
-        JMenuBar bar = new JMenuBar();
-
-        JMenu file = new JMenu(Messages.get("menu.file"));
-        file.setMnemonic(KeyEvent.VK_F);
-        file.add(item(Messages.get("menu.refresh"), KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), e -> refreshCurrent()));
-        file.addSeparator();
-        file.add(item(Messages.get("menu.exit"), KeyStroke.getKeyStroke(KeyEvent.VK_Q, InputEvent.CTRL_DOWN_MASK),
-                e -> confirmExit()));
-
-        JMenu view = new JMenu(Messages.get("menu.view"));
-        view.setMnemonic(KeyEvent.VK_V);
-        JCheckBoxMenuItem contrast = new JCheckBoxMenuItem(Messages.get("menu.contrast"));
-        contrast.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.CTRL_DOWN_MASK));
-        contrast.addItemListener(e -> {
-            Theme.setHighContrast(contrast.isSelected());
-            applyTheme();
-            setStatus("High contrast " + (contrast.isSelected() ? "on" : "off"));
-        });
-        view.add(contrast);
-        view.add(item(Messages.get("menu.bigger"), KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, InputEvent.CTRL_DOWN_MASK),
-                e -> changeScale(Theme.getScale() + 0.1f)));
-        view.add(item(Messages.get("menu.smaller"), KeyStroke.getKeyStroke(KeyEvent.VK_MINUS, InputEvent.CTRL_DOWN_MASK),
-                e -> changeScale(Theme.getScale() - 0.1f)));
-        view.add(item(Messages.get("menu.resetText"), KeyStroke.getKeyStroke(KeyEvent.VK_0, InputEvent.CTRL_DOWN_MASK),
-                e -> changeScale(1f)));
-
-        JMenu help = new JMenu(Messages.get("menu.help"));
-        help.setMnemonic(KeyEvent.VK_H);
-        help.add(item(Messages.get("menu.shortcuts"), KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0), e -> showShortcuts()));
-        help.add(item(Messages.get("menu.about"), null, e -> showAbout()));
-
-        bar.add(file);
-        bar.add(view);
-        bar.add(help);
-        return bar;
-    }
-
-    private static JMenuItem item(String text, KeyStroke accelerator, ActionListener action) {
-        JMenuItem item = new JMenuItem(text);
-        if (accelerator != null) {
-            item.setAccelerator(accelerator);
+        // ----- the pages (polymorphism: all treated as BasePage) -----
+        pages = new BasePage[]{new DashboardPage(user), new RoomsPage(), new GuestsPage(), new BookingsPage()};
+        items = new SidebarItem[pages.length];
+        for (int i = 0; i < pages.length; i++) {
+            BasePage page = pages[i];
+            SidebarItem item = sidebar.addItem(page.getTitle(), page.getIconName());
+            item.setToolTipText(page.getSubtitle() + "  (Ctrl+" + (i + 1) + ")");
+            item.addActionListener(e -> showPage(page, item));
+            items[i] = item;
         }
-        item.addActionListener(action);
-        return item;
+        sidebar.setFooter(buildUserCard(user));
+
+        // ----- header -----
+        JPanel titles = new JPanel(new GridLayout(2, 1, 0, 2));
+        titles.setOpaque(false);
+        titles.add(titleLabel);
+        titles.add(subtitleLabel);
+
+        StyledLabel dateChip = new StyledLabel(
+                LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")),
+                Icons.muted("calendar", 16), StyledLabel.Style.MUTED);
+        AnimatedButton smaller = new AnimatedButton("A-", AnimatedButton.Variant.GHOST);
+        AnimatedButton bigger = new AnimatedButton("A+", AnimatedButton.Variant.GHOST);
+        AnimatedButton refresh = new AnimatedButton("", "refresh", AnimatedButton.Variant.GHOST);
+        smaller.setToolTipText("Smaller text (Ctrl+-)");
+        bigger.setToolTipText("Larger text (Ctrl+=)");
+        refresh.setToolTipText("Refresh (F5)");
+        themeButton.setToolTipText("Dark / light mode (Ctrl+D)");
+        smaller.getAccessibleContext().setAccessibleName("Smaller text");
+        bigger.getAccessibleContext().setAccessibleName("Larger text");
+        refresh.getAccessibleContext().setAccessibleName("Refresh page");
+        themeButton.getAccessibleContext().setAccessibleName("Toggle dark mode");
+        updateThemeIcon();
+
+        smaller.addActionListener(e -> changeTextSize(-1));
+        bigger.addActionListener(e -> changeTextSize(+1));
+        refresh.addActionListener(e -> refreshCurrent());
+        themeButton.addActionListener(e -> toggleTheme());
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actions.setOpaque(false);
+        actions.add(dateChip);
+        actions.add(javax.swing.Box.createHorizontalStrut(8));
+        actions.add(smaller);
+        actions.add(bigger);
+        actions.add(refresh);
+        actions.add(themeButton);
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.setBorder(new EmptyBorder(26, 34, 14, 34));
+        header.add(titles, BorderLayout.WEST);
+        header.add(actions, BorderLayout.EAST);
+
+        // thin animated loading bar shown while the database is working
+        busyBar.setIndeterminate(true);
+        busyBar.setVisible(false);
+        busyBar.setPreferredSize(new Dimension(0, 3));
+        busyBar.getAccessibleContext().setAccessibleName("Loading");
+        JPanel busyHolder = new JPanel(new BorderLayout());
+        busyHolder.setOpaque(false);
+        busyHolder.setPreferredSize(new Dimension(0, 3));
+        busyHolder.add(busyBar);
+
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(busyHolder, BorderLayout.NORTH);
+        top.add(header, BorderLayout.CENTER);
+
+        JPanel content = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                g.setColor(Palette.background());
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
+        };
+        content.setFocusable(true); // starts with focus, so no button shows a focus ring on launch
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowOpened(WindowEvent e) {
+                content.requestFocusInWindow();
+            }
+        });
+        content.add(top, BorderLayout.NORTH);
+        content.add(pageContainer, BorderLayout.CENTER);
+
+        JPanel root = new JPanel(new BorderLayout());
+        root.add(sidebar, BorderLayout.WEST);
+        root.add(content, BorderLayout.CENTER);
+        setContentPane(root);
+
+        registerShortcuts();
+        showPage(pages[0], items[0]);
+    }
+
+    private JComponent buildUserCard(Staff user) {
+        JPanel userRow = new JPanel(new BorderLayout(12, 0));
+        userRow.setOpaque(false);
+        userRow.setBorder(new EmptyBorder(14, 10, 12, 10));
+        userRow.add(new Avatar(user.getFullName(), 40), BorderLayout.WEST);
+        JPanel who = new JPanel(new GridLayout(2, 1));
+        who.setOpaque(false);
+        who.add(new StyledLabel(user.getFullName(), StyledLabel.Style.STRONG, Color.WHITE));
+        who.add(new StyledLabel(user.getRole() + "  ·  @" + user.getUsername(), StyledLabel.Style.SMALL,
+                new Color(0x94A3B8)));
+        userRow.add(who, BorderLayout.CENTER);
+
+        SidebarItem logout = new SidebarItem("Log out", "logout");
+        logout.setToolTipText("Sign out and return to the login screen");
+        logout.addActionListener(e -> logout());
+
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        footer.add(userRow, BorderLayout.NORTH);
+        footer.add(logout, BorderLayout.SOUTH);
+        return footer;
+    }
+
+    /** Shows a page with an animated transition and reloads its data. */
+    private void showPage(BasePage page, SidebarItem item) {
+        if (page == currentPage) {
+            page.refresh();
+            return;
+        }
+        currentPage = page;
+        sidebar.select(item);
+        titleLabel.setText(page.getTitle());
+        subtitleLabel.setText(page.getSubtitle());
+        pageContainer.showPage(page);
+        page.refresh();
+        getAccessibleContext().setAccessibleDescription("Current page: " + page.getTitle());
     }
 
     private void refreshCurrent() {
-        Component current = tabs.getSelectedComponent();
-        if (current instanceof Refreshable r) {
-            r.refresh();
+        if (currentPage != null) {
+            currentPage.refresh();
+            Toast.show(this, currentPage.getTitle() + " refreshed", Toast.Type.INFO);
         }
     }
 
-    private void changeScale(float scale) {
-        Theme.setScale(scale);
-        applyTheme();
-        setStatus(String.format("Text size %d%%", Math.round(Theme.getScale() * 100)));
+    private void toggleTheme() {
+        Theme.toggleDark();
+        updateHiddenPages();
+        updateThemeIcon();
     }
 
-    private void applyTheme() {
-        Theme.apply(getRootPane());
+    /**
+     * FlatLaf only restyles components that are inside a window. Pages that are not on screen
+     * right now are restyled here, so they match when the user switches to them.
+     */
+    private void updateHiddenPages() {
+        for (BasePage page : pages) {
+            if (page.getParent() == null) {
+                javax.swing.SwingUtilities.updateComponentTreeUI(page);
+            }
+        }
     }
 
-    private void showShortcuts() {
-        JOptionPane.showMessageDialog(this,
-                "Alt+1 .. Alt+4   Switch tabs\n"
-                        + "F5               Refresh current tab\n"
-                        + "Ctrl+H           High contrast mode\n"
-                        + "Ctrl+=  / Ctrl+-  Larger / smaller text\n"
-                        + "Ctrl+0           Reset text size\n"
-                        + "Alt+A / U / D / L  Add / Update / Delete / Clear\n"
-                        + "Alt+S            Jump to search box\n"
-                        + "Esc (in search)  Clear search\n"
-                        + "Tab / Shift+Tab  Move between fields\n"
-                        + "Ctrl+Q           Exit",
-                "Keyboard shortcuts", JOptionPane.INFORMATION_MESSAGE);
+    private void updateThemeIcon() {
+        themeButton.setIcon(Icons.themed(Theme.isDark() ? "sun" : "moon", 16));
     }
 
-    private void showAbout() {
-        JOptionPane.showMessageDialog(this,
-                Messages.get("app.title") + " v1.0\n\n"
-                        + "PROG209 Event Driven Programming - Final Project\n"
-                        + "Limkokwing University of Creative Technology, Sierra Leone\n\n"
-                        + "Open source under the MIT License.\n"
-                        + "Built to align with Digital Public Goods principles:\n"
-                        + "open licence, accessibility, translatable text, modular design.",
-                Messages.get("menu.about"), JOptionPane.INFORMATION_MESSAGE);
+    private void changeTextSize(int delta) {
+        Theme.setFontSize(Theme.getFontSize() + delta);
+        updateHiddenPages();
+        Toast.show(this, "Text size: " + Theme.getFontSize() + " pt", Toast.Type.INFO);
     }
 
-    private void confirmExit() {
-        int choice = JOptionPane.showConfirmDialog(this, Messages.get("exit.confirm"), Messages.get("menu.exit"),
-                JOptionPane.YES_NO_OPTION);
-        if (choice == JOptionPane.YES_OPTION) {
+    /** Shows the loading bar while at least one database task is running. */
+    public void setBusy(boolean busy) {
+        busyCount = Math.max(0, busyCount + (busy ? 1 : -1));
+        busyBar.setVisible(busyCount > 0);
+    }
+
+    private void logout() {
+        if (JOptionPane.showConfirmDialog(this, "Log out now?", "Log out", JOptionPane.YES_NO_OPTION)
+                == JOptionPane.YES_OPTION) {
             dispose();
-            System.exit(0);
+            Main.showLogin();
         }
     }
 
-    public void setStatus(String message) {
-        statusLabel.setText(message);
-        statusLabel.getAccessibleContext().setAccessibleDescription(message);
+    /** Keyboard shortcuts (ACCESSIBILITY): Ctrl+1..4, F5, Ctrl+D, Ctrl+= / Ctrl+-, Ctrl+Q. */
+    private void registerShortcuts() {
+        JComponent root = getRootPane();
+        for (int i = 0; i < pages.length; i++) {
+            final int index = i;
+            bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_1 + i, InputEvent.CTRL_DOWN_MASK), "page" + i,
+                    () -> showPage(pages[index], items[index]));
+        }
+        bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "refresh", this::refreshCurrent);
+        bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK), "theme", this::toggleTheme);
+        bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, InputEvent.CTRL_DOWN_MASK), "bigger", () -> changeTextSize(1));
+        bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_MINUS, InputEvent.CTRL_DOWN_MASK), "smaller", () -> changeTextSize(-1));
+        bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_Q, InputEvent.CTRL_DOWN_MASK), "quit",
+                () -> dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING)));
+    }
+
+    private static void bind(JComponent root, KeyStroke key, String name, Runnable action) {
+        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(key, name);
+        root.getActionMap().put(name, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                action.run();
+            }
+        });
     }
 }

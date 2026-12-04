@@ -9,12 +9,13 @@ import java.util.List;
 public class GuestDAO extends AbstractDAO<Guest> {
 
     private static final String SELECT =
-            "SELECT id, full_name, phone, email, id_number, nationality FROM guests ";
+            "SELECT id, full_name, phone, email, id_number, nationality, gender FROM guests ";
 
     @Override
     protected Guest map(ResultSet rs) throws SQLException {
         return new Guest(rs.getInt("id"), rs.getString("full_name"), rs.getString("phone"),
-                rs.getString("email"), rs.getString("id_number"), rs.getString("nationality"));
+                rs.getString("email"), rs.getString("id_number"), rs.getString("nationality"),
+                rs.getString("gender"));
     }
 
     @Override
@@ -31,15 +32,16 @@ public class GuestDAO extends AbstractDAO<Guest> {
     @Override
     public int insert(Guest g) throws SQLException {
         return executeInsert(
-                "INSERT INTO guests (full_name, phone, email, id_number, nationality) VALUES (?,?,?,?,?)",
-                g.getFullName(), g.getPhone(), g.getEmail(), g.getIdNumber(), g.getNationality());
+                "INSERT INTO guests (full_name, phone, email, id_number, nationality, gender) VALUES (?,?,?,?,?,?)",
+                g.getFullName(), g.getPhone(), g.getEmail(), g.getIdNumber(), g.getNationality(), g.getGender());
     }
 
     @Override
     public boolean update(Guest g) throws SQLException {
         return execute(
-                "UPDATE guests SET full_name=?, phone=?, email=?, id_number=?, nationality=? WHERE id=?",
-                g.getFullName(), g.getPhone(), g.getEmail(), g.getIdNumber(), g.getNationality(), g.getId()) > 0;
+                "UPDATE guests SET full_name=?, phone=?, email=?, id_number=?, nationality=?, gender=? WHERE id=?",
+                g.getFullName(), g.getPhone(), g.getEmail(), g.getIdNumber(), g.getNationality(), g.getGender(),
+                g.getId()) > 0;
     }
 
     @Override

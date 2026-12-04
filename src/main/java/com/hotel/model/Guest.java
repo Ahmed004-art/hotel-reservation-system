@@ -1,17 +1,21 @@
 package com.hotel.model;
 
-/** A hotel guest. Extends {@link Person}. */
+/** A hotel guest. Extends {@link Person} (INHERITANCE). */
 public class Guest extends Person {
 
     private String idNumber;
     private String nationality;
+    private String gender;
 
-    public Guest(int id, String fullName, String phone, String email, String idNumber, String nationality) {
+    public Guest(int id, String fullName, String phone, String email,
+                 String idNumber, String nationality, String gender) {
         super(id, fullName, phone, email);
         this.idNumber = idNumber;
         this.nationality = nationality;
+        this.gender = gender;
     }
 
+    /** POLYMORPHISM: every kind of Person describes its own role. */
     @Override
     public String getRole() {
         return "Guest";
@@ -30,8 +34,12 @@ public class Guest extends Person {
 
     public void setNationality(String nationality) { this.nationality = nationality; }
 
+    public String getGender() { return gender; }
+
+    public void setGender(String gender) { this.gender = gender; }
+
     @Override
     public String toString() {
-        return fullName + " (" + phone + ")";
+        return fullName + "  (" + phone + ")";
     }
 }

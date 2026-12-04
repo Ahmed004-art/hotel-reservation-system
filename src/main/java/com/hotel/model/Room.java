@@ -48,6 +48,6 @@ public class Room implements Identifiable {
 
     @Override
     public String toString() {
-        return String.format("Room %s - %s (SLE %.2f/night)", roomNumber, roomType, price);
+        return String.format("%s · %s · SLE %,.0f", roomNumber, roomType, price);
     }
 }

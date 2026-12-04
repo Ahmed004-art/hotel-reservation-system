@@ -11,19 +11,24 @@ public class Booking implements Identifiable {
     public static final String CHECKED_OUT = "CHECKED_OUT";
     public static final String CANCELLED = "CANCELLED";
 
+    /** Breakfast price per night, in Leones. */
+    public static final double BREAKFAST_PER_NIGHT = 50.0;
+
     private int id;
     private int guestId;
     private int roomId;
     private String guestName;   // filled from JOIN, for display
     private String roomNumber;  // filled from JOIN, for display
+    private String roomType;    // filled from JOIN, for display
     private LocalDate checkIn;
     private LocalDate checkOut;
     private double total;
     private String paymentMethod;
     private String status;
+    private boolean breakfast;
 
     public Booking(int id, int guestId, int roomId, LocalDate checkIn, LocalDate checkOut,
-                   double total, String paymentMethod, String status) {
+                   double total, String paymentMethod, String status, boolean breakfast) {
         this.id = id;
         this.guestId = guestId;
         this.roomId = roomId;
@@ -32,6 +37,12 @@ public class Booking implements Identifiable {
         this.total = total;
         this.paymentMethod = paymentMethod;
         this.status = status;
+        this.breakfast = breakfast;
+    }
+
+    /** Price calculation shared by the form preview and the saved booking. */
+    public static double calculateTotal(double pricePerNight, long nights, boolean breakfast) {
+        return nights * (pricePerNight + (breakfast ? BREAKFAST_PER_NIGHT : 0));
     }
 
     public long getNights() {
@@ -56,6 +67,10 @@ public class Booking implements Identifiable {
 
     public void setRoomNumber(String roomNumber) { this.roomNumber = roomNumber; }
 
+    public String getRoomType() { return roomType; }
+
+    public void setRoomType(String roomType) { this.roomType = roomType; }
+
     public LocalDate getCheckIn() { return checkIn; }
 
     public LocalDate getCheckOut() { return checkOut; }
@@ -67,4 +82,6 @@ public class Booking implements Identifiable {
     public String getStatus() { return status; }
 
     public void setStatus(String status) { this.status = status; }
+
+    public boolean isBreakfast() { return breakfast; }
 }
