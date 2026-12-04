@@ -71,7 +71,7 @@ public class BrandPanel extends JPanel {
         getAccessibleContext().setAccessibleName("Serene Stay Hotel Reservation System");
 
         floatTimer = new Timer(33, e -> {
-            time += 0.033f;
+            time += 0.012f; // slow, subtle drift
             repaint();
         });
     }

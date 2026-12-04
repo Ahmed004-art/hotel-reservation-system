@@ -31,6 +31,7 @@ public class RoomTile extends RoundedPanel {
     private boolean hovered;
     private boolean selected;
     private float appear = 1f;
+    private float flash;
 
     public RoomTile(Room room, Consumer<Room> onClick) {
         super(new BorderLayout(0, 10));
@@ -89,15 +90,26 @@ public class RoomTile extends RoundedPanel {
         });
     }
 
-    /** Pop-in animation: fades in, rises and grows slightly, after {@code delayMs}. */
+    /** Entrance: a short fade with a slight upward movement, after {@code delayMs}. */
     public void playAppear(int delayMs) {
         appear = 0f;
-        javax.swing.Timer wait = new javax.swing.Timer(delayMs, e -> com.hotel.ui.Animator.animate(420, p -> {
+        javax.swing.Timer wait = new javax.swing.Timer(delayMs, e -> com.hotel.ui.Animator.animate(300, p -> {
             appear = p;
             repaint();
         }));
         wait.setRepeats(false);
         wait.start();
+    }
+
+    /** Briefly outlines the card in the accent colour (used after adding / editing a room). */
+    public void flash() {
+        com.hotel.ui.Animator.animate(2200, p -> {
+            flash = p < 0.35f ? 1f : 1f - (p - 0.35f) / 0.65f;
+            repaint();
+        }, () -> {
+            flash = 0f;
+            repaint();
+        });
     }
 
     @Override
@@ -108,10 +120,7 @@ public class RoomTile extends RoundedPanel {
         }
         java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
         g2.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.max(0f, appear)));
-        double scale = 0.88 + 0.12 * appear;
-        g2.translate(getWidth() / 2.0, getHeight() / 2.0 + (1 - appear) * 24);
-        g2.scale(scale, scale);
-        g2.translate(-getWidth() / 2.0, -getHeight() / 2.0);
+        g2.translate(0, Math.round((1 - appear) * 8));
         super.paint(g2);
         g2.dispose();
     }
@@ -135,6 +144,11 @@ public class RoomTile extends RoundedPanel {
         Color c = Palette.status(room.getStatus());
         g2.setColor(c);
         g2.fillRoundRect(x, y + 16, 4, h - 32, 4, 4);
+        if (flash > 0f && !selected) {
+            g2.setStroke(new BasicStroke(2f));
+            g2.setColor(com.hotel.ui.Animator.withAlpha(Palette.PRIMARY, Math.round(255 * flash)));
+            g2.drawRoundRect(x + 1, y + 1, w - 3, h - 3, getArc(), getArc());
+        }
         if (selected) {
             g2.setStroke(new BasicStroke(2f));
             g2.setColor(Palette.PRIMARY);

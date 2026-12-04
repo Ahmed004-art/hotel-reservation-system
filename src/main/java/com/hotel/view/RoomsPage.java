@@ -46,6 +46,7 @@ public class RoomsPage extends BasePage {
     private final List<Room> shownRooms = new ArrayList<>();
     private final List<RoomTile> tiles = new ArrayList<>();
     private Room selectedRoom;
+    private String highlightRoom;
 
     // ----- form components -----
     private final ValidatedTextField numberField = new ValidatedTextField("e.g. 101",
@@ -148,7 +149,7 @@ public class RoomsPage extends BasePage {
                 return;
             }
             runAsync(() -> roomDAO.insert(room), id -> {
-                com.hotel.ui.Confetti.burst(this);
+                highlightRoom = room.getRoomNumber(); // highlight the new room after reload
                 JOptionPane.showMessageDialog(frame(), "Room Successfully Added"
                         + "\nRoom Number: " + room.getRoomNumber()
                         + "\nType: " + room.getRoomType()
@@ -169,6 +170,7 @@ public class RoomsPage extends BasePage {
             }
             room.setId(selectedRoom.getId());
             runAsync(() -> roomDAO.update(room), ok -> {
+                highlightRoom = room.getRoomNumber();
                 toast("Room " + room.getRoomNumber() + " updated", Toast.Type.SUCCESS);
                 clearForm();
                 refresh();
@@ -327,11 +329,20 @@ public class RoomsPage extends BasePage {
             RoomTile tile = new RoomTile(r, this::fillForm);
             tile.setPreferredSize(new Dimension(150, 168)); // small width: GridLayout stretches tiles to fit
             tile.setSelected(selectedRoom != null && selectedRoom.getId() == r.getId());
-            tile.playAppear(tiles.size() * 55); // cards pop in one after another
+            tile.playAppear(Math.min(tiles.size(), 12) * 30); // short staggered entrance
             tiles.add(tile);
             tileGrid.add(tile);
         }
         Tables.revealRows(table);
+        if (highlightRoom != null) {
+            Tables.highlight(table, 0, highlightRoom);
+            for (RoomTile t : tiles) {
+                if (t.getRoom().getRoomNumber().equals(highlightRoom)) {
+                    t.flash();
+                }
+            }
+            highlightRoom = null;
+        }
         tileGrid.revalidate();
         tileGrid.repaint();
         countLabel.setText(shownRooms.size() + " of " + allRooms.size() + " rooms");

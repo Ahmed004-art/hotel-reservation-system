@@ -7,7 +7,6 @@ import javax.swing.JWindow;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -19,7 +18,6 @@ import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
-import java.awt.geom.Arc2D;
 import java.awt.geom.RoundRectangle2D;
 
 /**
@@ -28,15 +26,15 @@ import java.awt.geom.RoundRectangle2D;
  * While it plays, it REALLY opens the Supabase connection in the background (SwingWorker),
  * so the progress bar reflects actual work and login is instant afterwards.
  *
- * Animations: window fade-in / fade-out, logo "bounce" (elastic scale), spinning gradient ring,
- * title typed letter by letter, tagline fade, progress bar with a moving shine.
+ * Animations (kept deliberately calm): window fade-in / fade-out, logo, title and tagline fading in
+ * one after another, and a thin progress bar.
  */
 public class SplashScreen extends JWindow {
 
     private static final int W = 560;
     private static final int H = 360;
     private static final String TITLE = "Serene Stay";
-    private static final int MIN_SHOW_MS = 2600;
+    private static final int MIN_SHOW_MS = 1700;
 
     private final long start = System.nanoTime();
     private final Timer frameTimer;
@@ -127,14 +125,6 @@ public class SplashScreen extends JWindow {
                 && gd.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);
     }
 
-    /** Elastic "bounce" easing used for the logo pop-in. */
-    private static float easeOutBack(float t) {
-        float c1 = 1.9f;
-        float c3 = c1 + 1;
-        float q = t - 1;
-        return 1 + c3 * q * q * q + c1 * q * q;
-    }
-
     private float seconds() {
         return (System.nanoTime() - start) / 1_000_000_000f;
     }
@@ -153,85 +143,64 @@ public class SplashScreen extends JWindow {
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             float t = seconds();
 
-            // background: rounded gradient card + drifting glow
-            g2.setClip(new RoundRectangle2D.Float(0, 0, W, H, 32, 32));
+            // background: calm rounded gradient with one soft light
+            g2.setClip(new RoundRectangle2D.Float(0, 0, W, H, 24, 24));
             g2.setPaint(new GradientPaint(0, 0, new Color(0x1E1B4B), W, H, new Color(0x0F172A)));
             g2.fillRect(0, 0, W, H);
-            float gx = W * 0.5f + (float) Math.sin(t * 0.8) * 120;
-            g2.setPaint(new RadialGradientPaint(gx, H * 0.35f, 260, new float[]{0f, 1f},
-                    new Color[]{new Color(139, 92, 246, 90), new Color(139, 92, 246, 0)}));
-            g2.fillRect(0, 0, W, H);
-            g2.setPaint(new RadialGradientPaint(W - gx, H * 0.9f, 240, new float[]{0f, 1f},
-                    new Color[]{new Color(6, 182, 212, 70), new Color(6, 182, 212, 0)}));
+            g2.setPaint(new RadialGradientPaint(W * 0.5f, H * 0.3f, 300, new float[]{0f, 1f},
+                    new Color[]{new Color(99, 102, 241, 55), new Color(99, 102, 241, 0)}));
             g2.fillRect(0, 0, W, H);
 
             int cx = W / 2;
-            int cy = 120;
 
-            // spinning gradient ring around the logo
-            float ringIn = Math.min(1f, t / 0.6f);
-            g2.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.setComposite(AlphaComposite.SrcOver.derive(ringIn));
-            g2.setPaint(new GradientPaint(cx - 60, cy - 60, Palette.CYAN, cx + 60, cy + 60, Palette.PURPLE));
-            float spin = t * 260f;
-            g2.draw(new Arc2D.Float(cx - 58, cy - 58, 116, 116, -spin, 110, Arc2D.OPEN));
-            g2.draw(new Arc2D.Float(cx - 58, cy - 58, 116, 116, -spin + 180, 110, Arc2D.OPEN));
-            g2.setComposite(AlphaComposite.SrcOver);
+            // logo, title and tagline fade in one after another with a slight upward motion
+            float logoIn = Animator.easeOutCubic(clamp(t / 0.6f));
+            float titleIn = Animator.easeOutCubic(clamp((t - 0.25f) / 0.6f));
+            float tagIn = Animator.easeOutCubic(clamp((t - 0.45f) / 0.6f));
 
-            // logo bounces in (elastic scale)
-            float pop = easeOutBack(Math.min(1f, t / 0.7f));
-            int size = Math.max(1, Math.round(78 * pop));
+            g2.setComposite(AlphaComposite.SrcOver.derive(Math.max(0.01f, logoIn)));
+            int size = 72;
             LogoMark logo = new LogoMark(size);
             logo.setSize(size, size);
-            Graphics2D lg = (Graphics2D) g2.create(cx - size / 2, cy - size / 2, size, size);
+            Graphics2D lg = (Graphics2D) g2.create(cx - size / 2, 92 + Math.round((1 - logoIn) * 10), size, size);
             logo.paint(lg);
             lg.dispose();
 
-            // title typed letter by letter
-            int letters = Math.max(0, Math.min(TITLE.length(), (int) ((t - 0.5f) / 0.07f)));
-            g2.setFont(Theme.font(Font.BOLD, 17));
+            g2.setComposite(AlphaComposite.SrcOver.derive(Math.max(0.01f, titleIn)));
+            g2.setFont(Theme.font(Font.BOLD, 15));
             FontMetrics fm = g2.getFontMetrics();
             g2.setColor(Color.WHITE);
-            String typed = TITLE.substring(0, letters);
-            int titleX = cx - fm.stringWidth(TITLE) / 2;
-            g2.drawString(typed, titleX, 232);
-            if (letters < TITLE.length() && ((int) (t * 3) % 2 == 0)) { // blinking caret
-                g2.fillRect(titleX + fm.stringWidth(typed) + 2, 232 - fm.getAscent() + 4, 3, fm.getAscent() - 4);
-            }
+            g2.drawString(TITLE, cx - fm.stringWidth(TITLE) / 2, 220 + Math.round((1 - titleIn) * 8));
 
-            // tagline fades in
-            float tag = Math.max(0, Math.min(1, (t - 1.3f) / 0.5f));
-            g2.setComposite(AlphaComposite.SrcOver.derive(tag));
-            g2.setFont(Theme.font(Font.PLAIN, 1));
+            g2.setComposite(AlphaComposite.SrcOver.derive(Math.max(0.01f, tagIn)));
+            g2.setFont(Theme.font(Font.PLAIN, 0));
             FontMetrics tm = g2.getFontMetrics();
             String tagline = "Hotel Reservation System";
-            g2.setColor(new Color(0xC7D2FE));
-            g2.drawString(tagline, cx - tm.stringWidth(tagline) / 2, 262);
+            g2.setColor(new Color(0xA5B4FC));
+            g2.drawString(tagline, cx - tm.stringWidth(tagline) / 2, 248 + Math.round((1 - tagIn) * 8));
             g2.setComposite(AlphaComposite.SrcOver);
 
-            // progress bar with a moving shine
-            int barW = 320;
+            // thin progress bar
+            int barW = 240;
             int barX = cx - barW / 2;
-            int barY = 300;
-            g2.setColor(new Color(255, 255, 255, 30));
-            g2.fillRoundRect(barX, barY, barW, 6, 6, 6);
+            int barY = 296;
+            g2.setColor(new Color(255, 255, 255, 28));
+            g2.fillRoundRect(barX, barY, barW, 3, 3, 3);
             int filled = Math.round(barW * progress);
             if (filled > 0) {
-                g2.setPaint(new GradientPaint(barX, 0, Palette.CYAN, barX + barW, 0, Palette.PURPLE));
-                g2.fillRoundRect(barX, barY, filled, 6, 6, 6);
-                float shineX = barX + ((t * 260) % (barW + 80)) - 40;
-                g2.setClip(new RoundRectangle2D.Float(barX, barY, filled, 6, 6, 6));
-                g2.setPaint(new GradientPaint(shineX - 30, 0, new Color(255, 255, 255, 0), shineX, 0,
-                        new Color(255, 255, 255, 170), true));
-                g2.fillRect(barX, barY, filled, 6);
-                g2.setClip(new RoundRectangle2D.Float(0, 0, W, H, 32, 32));
+                g2.setPaint(new GradientPaint(barX, 0, Palette.PRIMARY_LIGHT, barX + barW, 0, Palette.CYAN));
+                g2.fillRoundRect(barX, barY, filled, 3, 3, 3);
             }
 
             g2.setFont(Theme.font(Font.PLAIN, -2));
             FontMetrics sm = g2.getFontMetrics();
-            g2.setColor(new Color(0xA5B4FC));
-            g2.drawString(status, cx - sm.stringWidth(status) / 2, barY + 26);
+            g2.setColor(new Color(0x94A3B8));
+            g2.drawString(status, cx - sm.stringWidth(status) / 2, barY + 24);
             g2.dispose();
         }
+    }
+
+    private static float clamp(float v) {
+        return Math.max(0f, Math.min(1f, v));
     }
 }

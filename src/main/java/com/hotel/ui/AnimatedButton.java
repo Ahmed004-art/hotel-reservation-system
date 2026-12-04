@@ -190,7 +190,7 @@ public class AnimatedButton extends JButton {
             g2.setClip(shape);
             float radius = ripple * Math.max(w, h) * 1.4f;
             Color rc = ghost ? Palette.PRIMARY : Color.WHITE;
-            g2.setComposite(AlphaComposite.SrcOver.derive((1 - ripple) * 0.30f));
+            g2.setComposite(AlphaComposite.SrcOver.derive((1 - ripple) * 0.14f));
             g2.setColor(rc);
             g2.fillOval(Math.round(ripplePoint.x - radius), Math.round(ripplePoint.y - radius),
                     Math.round(radius * 2), Math.round(radius * 2));

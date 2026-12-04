@@ -36,16 +36,51 @@ public final class Tables {
         }
     }
 
+    /** Briefly highlights the row whose {@code column} equals {@code value} (e.g. a newly added record). */
+    public static void highlight(JTable table, int column, Object value) {
+        if (table instanceof AnimatedTable at) {
+            at.highlight(column, value);
+        }
+    }
+
     /**
-     * JTable whose rows appear one after another in a cascading wave (INHERITANCE from JTable).
-     * paintComponent is overridden (POLYMORPHISM): rows that have not "arrived" yet are covered by
-     * a fading veil and a coloured accent bar sweeps across each row as it appears.
+     * JTable with two subtle animations (INHERITANCE from JTable; paintComponent is overridden - POLYMORPHISM):
+     *  - when data loads, rows fade in quickly one after another;
+     *  - a newly added or edited record is highlighted with a soft accent tint that fades away,
+     *    so the user can see exactly what changed.
      */
     public static class AnimatedTable extends JTable {
-        private static final int STAGGER_MS = 70;
-        private static final int ROW_MS = 520;
+        private static final int STAGGER_MS = 25;
+        private static final int ROW_MS = 260;
+        private static final int HIGHLIGHT_MS = 2200;
         private long revealStart = -1;
         private javax.swing.Timer timer;
+        private int highlightRow = -1;
+        private long highlightStart;
+        private javax.swing.Timer highlightTimer;
+
+        void highlight(int column, Object value) {
+            for (int row = 0; row < getRowCount(); row++) {
+                if (value != null && value.equals(getValueAt(row, column))) {
+                    highlightRow = row;
+                    highlightStart = System.nanoTime();
+                    scrollRectToVisible(getCellRect(row, 0, true));
+                    if (highlightTimer != null) {
+                        highlightTimer.stop();
+                    }
+                    highlightTimer = new javax.swing.Timer(30, e -> {
+                        repaint();
+                        if ((System.nanoTime() - highlightStart) / 1_000_000 > HIGHLIGHT_MS) {
+                            ((javax.swing.Timer) e.getSource()).stop();
+                            highlightRow = -1;
+                            repaint();
+                        }
+                    });
+                    highlightTimer.start();
+                    return;
+                }
+            }
+        }
 
         public AnimatedTable(DefaultTableModel model) {
             super(model);
@@ -74,31 +109,29 @@ public final class Tables {
         @Override
         protected void paintComponent(java.awt.Graphics g) {
             super.paintComponent(g);
-            if (revealStart < 0) {
-                return;
-            }
             java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
-            long t = elapsed();
-            Color veil = getBackground();
-            for (int row = 0; row < getRowCount(); row++) {
-                float p = Math.max(0f, Math.min(1f, (t - row * STAGGER_MS) / (float) ROW_MS));
-                if (p >= 1f) {
-                    continue;
+            if (highlightRow >= 0 && highlightRow < getRowCount()) {
+                // soft accent tint: holds briefly, then fades out
+                float t = (System.nanoTime() - highlightStart) / 1_000_000f / HIGHLIGHT_MS;
+                float strength = t < 0.35f ? 1f : Math.max(0f, 1f - (t - 0.35f) / 0.65f);
+                java.awt.Rectangle r = getCellRect(highlightRow, 0, true);
+                g2.setColor(Animator.withAlpha(Palette.PRIMARY, Math.round(38 * strength)));
+                g2.fillRect(0, r.y, getWidth(), r.height);
+                g2.setColor(Animator.withAlpha(Palette.PRIMARY, Math.round(230 * strength)));
+                g2.fillRect(0, r.y, 3, r.height);
+            }
+            if (revealStart >= 0) {
+                // rows fade in quickly, top to bottom
+                long t = elapsed();
+                Color veil = getBackground();
+                for (int row = 0; row < getRowCount(); row++) {
+                    float p = Math.max(0f, Math.min(1f, (t - row * STAGGER_MS) / (float) ROW_MS));
+                    if (p < 1f) {
+                        java.awt.Rectangle r = getCellRect(row, 0, true);
+                        g2.setColor(Animator.withAlpha(veil, Math.round(255 * (1 - Animator.easeOutCubic(p)))));
+                        g2.fillRect(0, r.y, getWidth(), r.height);
+                    }
                 }
-                float eased = Animator.easeOutCubic(p);
-                java.awt.Rectangle r = getCellRect(row, 0, true);
-                r.width = getWidth();
-                // veil slides away to the right as the row arrives
-                int covered = Math.round(r.width * (1 - eased));
-                g2.setColor(veil);
-                g2.fillRect(r.x + r.width - covered, r.y, covered, r.height);
-                // glowing accent bar on the leading edge, with a soft trail behind it
-                int edge = r.x + r.width - covered;
-                g2.setPaint(new java.awt.GradientPaint(edge - 60, 0, Animator.withAlpha(Palette.PRIMARY_LIGHT, 0),
-                        edge, 0, Animator.withAlpha(Palette.PRIMARY_LIGHT, Math.round(90 * (1 - eased)))));
-                g2.fillRect(edge - 60, r.y, 60, r.height);
-                g2.setColor(Animator.withAlpha(Palette.PRIMARY, Math.round(255 * (1 - eased))));
-                g2.fillRoundRect(edge - 4, r.y + 8, 4, r.height - 16, 4, 4);
             }
             g2.dispose();
         }

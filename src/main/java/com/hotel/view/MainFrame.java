@@ -54,7 +54,7 @@ public class MainFrame extends JFrame {
     private final JProgressBar busyBar = new JProgressBar();
     private final AnimatedButton themeButton = new AnimatedButton("", AnimatedButton.Variant.GHOST);
     private final com.hotel.ui.LiveBadge liveBadge = new com.hotel.ui.LiveBadge();
-    private javax.swing.Timer typewriter;
+    private javax.swing.Timer subtitleFade;
     private BasePage currentPage;
     private int busyCount;
 
@@ -206,29 +206,23 @@ public class MainFrame extends JFrame {
         currentPage = page;
         sidebar.select(item);
         titleLabel.setText(page.getTitle());
-        typeSubtitle(page.getSubtitle());
+        fadeInSubtitle(page.getSubtitle());
         pageContainer.showPage(page);
         page.refresh();
         getAccessibleContext().setAccessibleDescription("Current page: " + page.getTitle());
     }
 
-    /** Typewriter effect: the page subtitle is typed out a few letters at a time. */
-    private void typeSubtitle(String text) {
-        if (typewriter != null) {
-            typewriter.stop();
+    /** The page subtitle fades in (from the background colour to its normal colour). */
+    private void fadeInSubtitle(String text) {
+        if (subtitleFade != null) {
+            subtitleFade.stop();
         }
-        subtitleLabel.getAccessibleContext().setAccessibleName(text); // screen readers get the full text at once
-        final int[] shown = {0};
-        typewriter = new javax.swing.Timer(16, e -> {
-            shown[0] = Math.min(text.length(), shown[0] + 2);
-            subtitleLabel.setText(text.substring(0, shown[0]) + (shown[0] < text.length() ? "|" : ""));
-            if (shown[0] >= text.length()) {
-                typewriter.stop();
-            }
-        });
-        typewriter.start();
+        subtitleLabel.setText(text);
+        subtitleLabel.getAccessibleContext().setAccessibleName(text);
+        subtitleFade = com.hotel.ui.Animator.animate(450, p ->
+                subtitleLabel.setFixedColor(com.hotel.ui.Animator.blend(Palette.background(), Palette.muted(), p)),
+                () -> subtitleLabel.setFixedColor(null));
     }
-
     /** Updates the pulsing Live badge (called by pages after each database call). */
     public void setOnline(boolean online) {
         liveBadge.setOnline(online);

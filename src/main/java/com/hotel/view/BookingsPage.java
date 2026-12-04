@@ -59,6 +59,7 @@ public class BookingsPage extends BasePage {
     private final List<Booking> shownBookings = new ArrayList<>();
     private final List<Room> allRooms = new ArrayList<>();
     private Booking selectedBooking;
+    private Integer highlightId;
     private String statusFilter = "All";
 
     // ----- form components -----
@@ -179,7 +180,7 @@ public class BookingsPage extends BasePage {
                     warn("That room is already booked for some of those dates.\nPlease choose other dates or another room.");
                     return;
                 }
-                com.hotel.ui.Confetti.burst(this);
+                highlightId = id; // highlight the new booking after reload
                 javax.swing.JOptionPane.showMessageDialog(frame(), "Booking Successfully Created"
                         + "\nGuest: " + guest.getFullName()
                         + "\nRoom: " + room.getRoomNumber()
@@ -210,6 +211,7 @@ public class BookingsPage extends BasePage {
                     warn("That room is already booked for some of those dates.");
                     return;
                 }
+                highlightId = booking.getId();
                 toast("Booking #" + booking.getId() + " updated", Toast.Type.SUCCESS);
                 clearForm();
                 refresh();
@@ -407,6 +409,10 @@ public class BookingsPage extends BasePage {
                     String.format("SLE %,.0f", b.getTotal()), b.getStatus()});
         }
         Tables.revealRows(table);
+        if (highlightId != null) {
+            Tables.highlight(table, 0, highlightId);
+            highlightId = null;
+        }
         countLabel.setText(shownBookings.size() + " of " + allBookings.size() + " bookings");
     }
 
@@ -428,6 +434,7 @@ public class BookingsPage extends BasePage {
             }
             return true;
         }, ok -> {
+            highlightId = b.getId();
             toast(b.getGuestName() + " " + verb + " (room " + b.getRoomNumber() + ")", Toast.Type.SUCCESS);
             clearForm();
             refresh();

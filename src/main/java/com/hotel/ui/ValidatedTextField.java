@@ -63,8 +63,8 @@ public class ValidatedTextField extends JTextField {
     /** Shakes any component left and right - used for invalid input and failed login. */
     public static void shake(java.awt.Component c) {
         int startX = c.getX();
-        Animator.animate(420, p -> c.setLocation(
-                startX + (int) Math.round(Math.sin(p * Math.PI * 6) * 7 * (1 - p)), c.getY()),
+        Animator.animate(320, p -> c.setLocation(
+                startX + (int) Math.round(Math.sin(p * Math.PI * 4) * 4 * (1 - p)), c.getY()),
                 () -> c.setLocation(startX, c.getY()));
     }
 }

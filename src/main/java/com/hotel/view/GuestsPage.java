@@ -41,6 +41,7 @@ public class GuestsPage extends BasePage {
     private final GuestDAO guestDAO = new GuestDAO();
     private final List<Guest> guests = new ArrayList<>();
     private Guest selectedGuest;
+    private String highlightName;
 
     // ----- form components -----
     private final ValidatedTextField nameField = new ValidatedTextField("e.g. Aminata Kamara",
@@ -140,7 +141,7 @@ public class GuestsPage extends BasePage {
                 return;
             }
             runAsync(() -> guestDAO.insert(guest), id -> {
-                com.hotel.ui.Confetti.burst(this);
+                highlightName = guest.getFullName(); // highlight the new row after reload
                 JOptionPane.showMessageDialog(frame(), "Successfully Registered"
                         + "\nFull Name: " + guest.getFullName()
                         + "\nPhone: " + guest.getPhone()
@@ -161,6 +162,7 @@ public class GuestsPage extends BasePage {
             }
             guest.setId(selectedGuest.getId());
             runAsync(() -> guestDAO.update(guest), ok -> {
+                highlightName = guest.getFullName();
                 toast(guest.getFullName() + " updated", Toast.Type.SUCCESS);
                 clearForm();
                 refresh();
@@ -283,6 +285,10 @@ public class GuestsPage extends BasePage {
                 model.addRow(new Object[]{g.getFullName(), g.getGender(), g.getPhone(), g.getNationality()});
             }
             Tables.revealRows(table);
+            if (highlightName != null) {
+                Tables.highlight(table, 0, highlightName);
+                highlightName = null;
+            }
             countLabel.setText(list.size() + (list.size() == 1 ? " guest" : " guests")
                     + (keyword.isEmpty() ? "" : " matching \"" + keyword + "\""));
         });

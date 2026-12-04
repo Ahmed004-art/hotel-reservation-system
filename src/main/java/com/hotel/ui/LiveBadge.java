@@ -54,12 +54,12 @@ public class LiveBadge extends AccessibleComponent {
         g2.setColor(Palette.soft(c));
         g2.fillRoundRect(0, 0, getWidth(), h, h, h);
 
-        // radar ping: ring grows and fades every 1.4 seconds
-        float t = ((System.nanoTime() - start) / 1_000_000f % 1400f) / 1400f;
+        // radar ping: ring grows and fades every 2 seconds
+        float t = ((System.nanoTime() - start) / 1_000_000f % 2000f) / 2000f;
         int cx = 18;
         int cy = h / 2;
-        float r = 4 + 9 * t;
-        g2.setColor(Animator.withAlpha(c, Math.round(160 * (1 - t))));
+        float r = 4 + 6 * t;
+        g2.setColor(Animator.withAlpha(c, Math.round(90 * (1 - t))));
         g2.fillOval(Math.round(cx - r), Math.round(cy - r), Math.round(r * 2), Math.round(r * 2));
         g2.setColor(c);
         g2.fillOval(cx - 4, cy - 4, 8, 8);

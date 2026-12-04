@@ -22,24 +22,21 @@ It was built for **PROG209 Event Driven Programming** at Limkokwing University o
 | **Accessibility** | Screen-reader names and descriptions, **keyboard shortcuts**, **dark mode** with an animated switch, and an **adjustable text size**. |
 
 ## Animations
-All animations run on `javax.swing.Timer` (through the `Animator` engine), so every frame is drawn safely on the Event Dispatch Thread.
+The motion design is deliberately **subtle and purposeful**: short, eased transitions that guide the eye, like the motion in modern professional software. Everything runs on `javax.swing.Timer` (through the `Animator` engine), so every frame is drawn safely on the Event Dispatch Thread.
 
-| Animation | Where |
+| Animation | Purpose |
 |---|---|
-| **Animated splash screen**: the logo bounces in with a spinning gradient ring, the title types itself out, and a progress bar with a moving shine fills while the app **really connects to Supabase** | App start |
-| **Confetti cannons**: a burst of confetti with physics (gravity, drag, spin, flutter) | Booking created, guest registered, room added |
-| **Spinner inside the button** while checking the password, plus a **shake** on a wrong password | Login |
-| **Floating glowing shapes** behind the brand text, and a fade-and-slide intro | Login |
-| **Fade-and-slide page transitions**, and a **sidebar highlight** that slides between items | Navigation |
-| **Typewriter subtitle** on every page change | Header |
-| **Pulsing "Live · Supabase" badge** (radar ping); it turns red when offline | Header |
-| **Count-up numbers**, an **occupancy ring** that sweeps round, and **bars** that grow one after another | Dashboard |
-| **Room cards pop in** one after another (fade + rise + scale), and **lift** on hover | Rooms |
-| **Table rows cascade in** behind a glowing sweep line | All tables |
-| **Ripple** on click and **colour fade** on hover | Every button |
-| **Live total** that counts to its new value | Bookings form |
-| **Toast notifications** that slide in and fade out | Everywhere |
-| **Animated light/dark cross-fade**, and smooth text resizing | Ctrl+D, Ctrl+= / Ctrl+- |
+| **Splash screen**: the logo, title and tagline fade in one after another over a thin progress bar, while the app **really connects to Supabase** | Start-up feedback |
+| **Fade-and-slide page transitions**, and a **sidebar highlight** that glides to the selected item | Navigation context |
+| **New-row highlight**: a record you have just added or edited gets a soft accent tint that fades out | Shows exactly what changed |
+| **Staggered fade-in** of table rows and room cards when data loads | Smooth data loading |
+| **Count-up numbers**, an **occupancy ring** sweep and **growing bars** | Draws attention to key figures |
+| **Loading spinner inside the Sign-in button**, a short **shake** on a wrong password, and a slim **loading bar** for database work | System status |
+| **Hover** colour fades, a soft **click ripple**, and **cards that lift** with a deeper shadow | Interaction feedback |
+| **Live total** that eases to its new value | Price changes stay readable |
+| **Toast notifications** that slide in and fade out | Unobtrusive confirmations |
+| **Status badge** with a gentle pulse; it turns red when the database is unreachable | Connection status |
+| **Light/dark cross-fade**, and smooth text resizing | Accessibility |
 
 ![Splash screen](docs/screenshots/00-splash.png)
 
